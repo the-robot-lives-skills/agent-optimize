@@ -11,14 +11,19 @@ Output: `<repo>/.tmp/agent-optimize/audit-YYYY-MM-DD.md`, shaped by
 
 ## Metrics
 
-Compute each; record the number and the command output, never a vibe. `<src>` = the
+Compute each; record the number and the command output, never a vibe. **Canonical
+execution:** run the bundled collector — `scripts/audit-metrics <repo> --format md`
+(`--config` for budget/root overrides, `--scope` to narrow; `--format json` feeds
+`scripts/score-compute`) — it is the tested source of truth for every command in this
+file. Each metric's raw shell line lives in § Appendix (reference form for no-tool
+environments; semantics identical). `<src>` = the
 repo's **production source roots** (from its layout or `.agent-optimize.yaml`; test
 trees are measured by M6 only — never in M1/M3 denominators).
 
 ### M1 — File size distribution
 
 - **What:** LOC p90 over source files + top-10 offenders over budget.
-- **How:** `find <src> -type f \( -name '*.ex' -o -name '*.ts' -o -name '*.py' -o -name '*.go' \) | xargs wc -l | sort -n` — p90 = element at index `floor(0.9 × n)`, **0-based**, of the sorted list (pinned convention — show n in the report); offenders = rows over the ceiling from § Budgets (standard).
+- **How:** LOC p90 + top-10 offenders per § Appendix M1 — p90 = element at index `floor(0.9 × n)`, **0-based**, of the sorted list (pinned convention — show n in the report); offenders = rows over the ceiling from § Budgets (standard).
 - **Dimension input (1):** a file is compliant when the concern test passes — ≤ target: clean by default; over target but ≤ ceiling: recorded single-concern justification required; over ceiling: inspection triggered, compliant only with the justification recorded. Size opens the question; concern decides. % compliant feeds § Scoring dimension 1.
 
 ### M2 — Concern-mix flags
@@ -30,7 +35,7 @@ trees are measured by M6 only — never in M1/M3 denominators).
 ### M3 — Header-block coverage
 
 - **What:** % source files carrying an `agent-context` header, and % of those within 15 lines.
-- **How:** `git grep -liE 'agent[-_ ]?context' -- <src> | wc -l` ÷ total source files; per header, count marker-to-close lines and flag >15. A header not carrying the canonical `agent-context` marker token counts **present-but-nonstandard** — a repair finding (align the marker), never absent.
+- **How:** coverage ratio + per-header line counts per § Appendix M3. A header not carrying the canonical `agent-context` marker token counts **present-but-nonstandard** — a repair finding (align the marker), never absent.
 - **Dimension input (2):** a file is compliant when its header is present, ≤15 lines, and all five fields are complete — a present-but-nonstandard marker counts toward **coverage** but NOT toward **compliance** (it is a repair finding); % compliant feeds § Scoring dimension 2.
 
 ### M4 — Pointer validity
@@ -42,19 +47,19 @@ trees are measured by M6 only — never in M1/M3 denominators).
 ### M5 — Doc staleness
 
 - **What:** docs describing code that moved; docs pointing at files that no longer exist.
-- **How:** per doc in the repo's doc map: newest mtime among the files it describes vs the doc's own mtime (`git log -1 --format=%ct -- <area>` vs `-- <doc>`); then grep file paths cited in the doc and `test -f` each.
+- **How:** per doc in the repo's doc map: newest commit time among the files it describes vs the doc's own (§ Appendix M5); then check every file path cited in the doc exists.
 - **Dimension input (4):** a doc is compliant when within its declared budget AND fresher than the code it describes, or when its staleness is explicitly flagged in the doc itself; % compliant feeds § Scoring dimension 4.
 
 ### M6 — Test colocation
 
 - **What:** every source file has its test at the mirrored path; count orphans both ways.
-- **How:** Elixir default: `for f in $(git ls-files lib); do t="${f/lib\//test/}"; t="${t%.ex}_test.exs"; test -f "$t" || echo "$f"; done`. **The mirror transform is framework-specific and MUST be adapted before its output is counted** (Next/TS: co-located `x.test.ts`; Python: `tests/test_x.py`) — verify it on one known-colocated pair first; a loop reporting 100% orphans is a broken transform, not a finding. Also flag tests whose source is gone.
+- **How:** colocation scan per § Appendix M6. **The mirror transform is framework-specific and MUST be adapted before its output is counted** (Elixir: `lib/x/y.ex` ⇄ `test/x/y_test.exs`; Next/TS: co-located `x.test.ts`; Python: `tests/test_x.py`) — verify it on one known-colocated pair first; a scan reporting 100% orphans is a broken transform, not a finding. Also flag tests whose source is gone.
 - **Dimension input (5):** a unit is compliant when its test file sits at the mirrored path AND the scoped subset for it runs green standalone; if the subset cannot execute without edits (unvendored deps, missing config), record **non-executable**, score the unit non-compliant, and surface a boot-fix unit — never attempt edits to enable the run in this read-only phase; % feeds § Scoring dimension 5.
 
 ### M7 — Structure hygiene
 
 - **What:** grab-bag files, type-named files, multi-concern filenames.
-- **How:** `git grep -lE '(utils|helpers|common|misc)' -- <src>` for grab-bags; read the file list and flag any name that doesn't answer "what kind of change lands here?" (§ Organization rules checks, standard).
+- **How:** grab-bag scan per § Appendix M7; read the file list and flag any name that doesn't answer "what kind of change lands here?" (§ Organization rules checks, standard).
 - **Dimension input (6):** a file is compliant when it passes all three organization checks — one concern, not in a grab-bag, task-named; % feeds § Scoring dimension 6.
 
 ## Scoring
@@ -81,7 +86,7 @@ A doc-staleness hit (M5) or dangling header pointer (M4) on the file escalates i
 
 | Tier | Threshold | Meaning |
 |---|---|---|
-| A | ≥ 3.0, or any over-ceiling file failing the concern test with >10 commits/90d | agents pay this defect every session — fix first |
+| A | ≥ 3.0 · over-ceiling + concern-test-fail + >10 commits/90d · **or** over-ceiling + concern-test-fail + an every-agent-pays signal (no `agent-context` header, or a doc/pointer routes agents here — survives squashed history) | agents pay this defect every session — fix first |
 | B | 1.0 – 2.9, or wrong/dangling header (staleness contract) | fix this pass |
 | C | < 1.0 | park; batch only if apply already visits the area |
 
@@ -109,3 +114,18 @@ stop; phasing into planning is the user's call (mode `plan`/`full` continues —
 **Re-audit (phase 5) is this file, run again.** Same commands, same weights, same
 scout brief; report before → after. A score that didn't move after applied units is
 a finding about the units, not the repo.
+
+## Appendix — reference commands (no-tool environments)
+
+The bundled `scripts/audit-metrics` implements these (canonical execution — see §
+Metrics); semantics identical. **Verify gate:** every command here was fixture-tested
+at landing; any doc patch that touches a command MUST test-run it against a real repo
+before landing — two documented commands have shipped broken-as-written (a `git log
+--format=` form emitting 0 lines; a `rev-list` form exiting 129), both caught by
+execution, not by reading.
+
+- **M1** `find <src> -type f \( -name '*.ex' -o -name '*.ts' -o -name '*.py' -o -name '*.go' \) | xargs wc -l | sort -n`
+- **M3** `git grep -liE 'agent[-_ ]?context' -- <src> | wc -l` (per header: count marker-to-close lines, flag >15)
+- **M5** `git log -1 --format=%ct -- <area>` vs `git log -1 --format=%ct -- <doc>`; cited paths: `test -f` each
+- **M6** Elixir default: `for f in $(git ls-files lib); do t="${f/lib\//test/}"; t="${t%.ex}_test.exs"; test -f "$t" || echo "$f"; done` (adapt per M6 How before counting)
+- **M7** `git grep -lE '(utils|helpers|common|misc)' -- <src>`
