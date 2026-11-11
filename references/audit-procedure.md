@@ -12,7 +12,8 @@ Output: `<repo>/.tmp/agent-optimize/audit-YYYY-MM-DD.md`, shaped by
 ## Metrics
 
 Compute each; record the number and the command output, never a vibe. `<src>` = the
-repo's source roots (from its layout or `.agent-optimize.yaml`).
+repo's **production source roots** (from its layout or `.agent-optimize.yaml`; test
+trees are measured by M6 only — never in M1/M3 denominators).
 
 ### M1 — File size distribution
 
@@ -30,7 +31,7 @@ repo's source roots (from its layout or `.agent-optimize.yaml`).
 
 - **What:** % source files carrying an `agent-context` header, and % of those within 15 lines.
 - **How:** `git grep -liE 'agent[-_ ]?context' -- <src> | wc -l` ÷ total source files; per header, count marker-to-close lines and flag >15. A header not carrying the canonical `agent-context` marker token counts **present-but-nonstandard** — a repair finding (align the marker), never absent.
-- **Dimension input (2):** a file is compliant when its header is present, ≤15 lines, and all five fields are complete; % compliant feeds § Scoring dimension 2.
+- **Dimension input (2):** a file is compliant when its header is present, ≤15 lines, and all five fields are complete — a present-but-nonstandard marker counts toward **coverage** but NOT toward **compliance** (it is a repair finding); % compliant feeds § Scoring dimension 2.
 
 ### M4 — Pointer validity
 
@@ -47,7 +48,7 @@ repo's source roots (from its layout or `.agent-optimize.yaml`).
 ### M6 — Test colocation
 
 - **What:** every source file has its test at the mirrored path; count orphans both ways.
-- **How:** `for f in $(git ls-files <src>); do test -f "${f/lib\//test/}" || echo "$f"; done` (adapt to the framework's mirror convention). Also flag tests whose source is gone.
+- **How:** Elixir default: `for f in $(git ls-files lib); do t="${f/lib\//test/}"; t="${t%.ex}_test.exs"; test -f "$t" || echo "$f"; done`. **The mirror transform is framework-specific and MUST be adapted before its output is counted** (Next/TS: co-located `x.test.ts`; Python: `tests/test_x.py`) — verify it on one known-colocated pair first; a loop reporting 100% orphans is a broken transform, not a finding. Also flag tests whose source is gone.
 - **Dimension input (5):** a unit is compliant when its test file sits at the mirrored path AND the scoped subset for it runs green standalone; if the subset cannot execute without edits (unvendored deps, missing config), record **non-executable**, score the unit non-compliant, and surface a boot-fix unit — never attempt edits to enable the run in this read-only phase; % feeds § Scoring dimension 5.
 
 ### M7 — Structure hygiene
@@ -75,7 +76,7 @@ is auditable — the template carries the table.
 ## Register — findings tiered by (churn × size × staleness)
 
 Priority of a file = `commits90d × LOC ÷ 1000`, where
-`commits90d = git rev-list --count --since=90.days -- <file>` (the previously documented `git log --since=90.days --format= -- <file> | wc -l` emits 0 lines for every file — never use it).
+`commits90d = git rev-list --count --since=90.days HEAD -- <file>` (the previously documented `git log --since=90.days --format= -- <file> | wc -l` emits 0 lines for every file — never use it; and `rev-list` without a revision argument exits 129 — `HEAD` is required).
 A doc-staleness hit (M5) or dangling header pointer (M4) on the file escalates it one tier.
 
 | Tier | Threshold | Meaning |
@@ -85,6 +86,8 @@ A doc-staleness hit (M5) or dangling header pointer (M4) on the file escalates i
 | C | < 1.0 | park; batch only if apply already visits the area |
 
 **Floor:** a file over the hard ceiling that fails the concern test is **minimum tier B regardless of churn** — fresh, squashed, or truncated history must not hide a structural defect the concern test already proved.
+
+**Order of application (pinned):** compute the formula tier → apply the Floor (a lower bound, never a cap) → apply the M4/M5 escalation to the tier as it then stands. **Docs-tier rule:** a doc with an M5 hit is minimum tier B — LOC never enters a doc finding's priority (the formula is a source-file metric); the source of escalations does not park at C below its victims.
 
 One row per finding — fields exactly:
 

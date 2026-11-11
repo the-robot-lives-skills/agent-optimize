@@ -16,7 +16,7 @@ agent**, not documentation for humans: pointers in, detail out.
 | 6 | `works-with:` bullets = pointer + relationship verb, nothing more | relationships are what the editor needs; the neighbor's own header carries its details — that division is what makes one-file edits possible | each bullet = pointer, then ≤6 words of relationship |
 | 7 | NEVER narrate another file's internals — declare the relationship, point, stop | a narrated copy of a neighbor's behavior drifts the moment the neighbor changes, and the agent trusts the stale copy | any bullet that explains what the pointed file *does* internally ⇒ rewrite to verb + pointer |
 | 8 | `invariants:` = 1–2 lines an editor must not break | the expensive mistake is a edit that silently violates a contract | present, ≤2 lines, each breakable in one edit |
-| 9 | `refreshed:` = date + audit id | makes header staleness visible and verifiable instead of silent | date parses; audit id exists among the repo's audit reports |
+| 9 | `refreshed:` = date + audit id | makes header staleness visible and verifiable instead of silent | date parses; audit id exists among the repo's audit reports — at the **first audit** (none exist yet) headers land with that audit's id in the same pass, so pre-existing headers cannot fail on this field at cycle 0 |
 
 Canonical skeleton (rendered per language in § Language examples; fill-in guide and
 good/bad pairs in `../assets/file-context-block-template.md`):
@@ -120,5 +120,9 @@ A header is a *claim about the code*. Claims expire; the contract makes expiry v
 - **Rule:** after any apply-phase split, the new files get headers in the same commit
   as the code — an unpointed new file silently breaks its neighbors' pointers.
 - **Rule:** `refreshed:` older than the file's last commit by more than one audit
-  cycle ⇒ stale by construction; re-verify even with no other change.
+  cycle ⇒ stale by construction; re-verify even with no other change. At **cycle 0**
+  (first audit) no prior cycle exists and the timestamp rule cannot fire — fall back
+  to the claims-verification check above, which **outranks the timestamp**: a
+  claims-verified header is fresh regardless of its date; a timestamp-fresh header
+  with a failed claim is still stale.
   *Check:* compare `git log -1 --format=%ct -- <file>` against the header date.

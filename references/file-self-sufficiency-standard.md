@@ -74,7 +74,7 @@ A file **mixes concerns** if it holds ≥2 of:
 4. **Split order = highest churn × size first** — rank candidates by
    `commits90d × LOC ÷ 1000` descending. *Why:* the file agents touch most, holding
    the most lines, costs the most per edit; fixing it pays rent immediately.
-   *Check:* `git rev-list --count --since=90.days -- <file>` × `wc -l <file>`.
+   *Check:* `git rev-list --count --since=90.days HEAD -- <file>` × `wc -l <file>` (no revision argument = exit 129; `HEAD` is required).
 
 ## Organization rules
 
