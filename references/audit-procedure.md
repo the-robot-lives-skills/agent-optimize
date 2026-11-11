@@ -1,0 +1,106 @@
+# Audit Procedure (Phase 1)
+
+Read-only. Grade the repo against `file-self-sufficiency-standard.md`, emit a scored
+register; the register becomes the plan in phase 2. **No edits in this phase — not
+one file, not one header.** Run it via read-only scouts; the coordinator scores.
+
+Inputs: `repo_path` (required), `scope` (glob list, optional), `config` (path,
+optional — read `.agent-optimize.yaml` budgets *before* grading anything).
+Output: `<repo>/.tmp/agent-optimize/audit-YYYY-MM-DD.md`, shaped by
+`../assets/audit-report-template.md`. `.tmp/` is never committed.
+
+## Metrics
+
+Compute each; record the number and the command output, never a vibe. `<src>` = the
+repo's source roots (from its layout or `.agent-optimize.yaml`).
+
+### M1 — File size distribution
+
+- **What:** LOC p90 over source files + top-10 offenders over budget.
+- **How:** `find <src> -type f \( -name '*.ex' -o -name '*.ts' -o -name '*.py' -o -name '*.go' \) | xargs wc -l | sort -n` — p90 = value at index `0.9 × n` of the sorted list; offenders = rows over the ceiling from § Budgets (standard).
+- **Dimension input (1):** a file is compliant when the concern test passes — ≤ target: clean by default; over target but ≤ ceiling: recorded single-concern justification required; over ceiling: inspection triggered, compliant only with the justification recorded. Size opens the question; concern decides. % compliant feeds § Scoring dimension 1.
+
+### M2 — Concern-mix flags
+
+- **What:** share of over-target files holding ≥2 concerns.
+- **How:** apply the concern test (standard § Concern test) per candidate: run the five signal greps, record which concerns hit with evidence line numbers.
+- **Dimension input (1, cont.):** a mixed-concern file is never compliant; M1 and M2 together yield the one dimension-1 percentage.
+
+### M3 — Header-block coverage
+
+- **What:** % source files carrying an `agent-context` header, and % of those within 15 lines.
+- **How:** `git grep -l 'agent-context' -- <src> | wc -l` ÷ total source files; per header, count marker-to-close lines and flag >15.
+- **Dimension input (2):** a file is compliant when its header is present, ≤15 lines, and all five fields are complete; % compliant feeds § Scoring dimension 2.
+
+### M4 — Pointer validity
+
+- **What:** every pointer in every header resolves.
+- **How:** extract `〚🔧:uuid〛` tokens from headers, `grep <token> .meta/pointers.yaml` per token; extract `path#symbol` pointers, `test -f` + symbol grep per pointer. Dangling pointers = findings with the header file as evidence.
+- **Dimension input (3):** a header is compliant when every pointer resolves; dimension 3 also weighs coverage — % of a file's declared collaborators that carry headers themselves. Feeds § Scoring dimension 3.
+
+### M5 — Doc staleness
+
+- **What:** docs describing code that moved; docs pointing at files that no longer exist.
+- **How:** per doc in the repo's doc map: newest mtime among the files it describes vs the doc's own mtime (`git log -1 --format=%ct -- <area>` vs `-- <doc>`); then grep file paths cited in the doc and `test -f` each.
+- **Dimension input (4):** a doc is compliant when within its declared budget AND fresher than the code it describes, or when its staleness is explicitly flagged in the doc itself; % compliant feeds § Scoring dimension 4.
+
+### M6 — Test colocation
+
+- **What:** every source file has its test at the mirrored path; count orphans both ways.
+- **How:** `for f in $(git ls-files <src>); do test -f "${f/lib\//test/}" || echo "$f"; done` (adapt to the framework's mirror convention). Also flag tests whose source is gone.
+- **Dimension input (5):** a unit is compliant when its test file sits at the mirrored path AND the scoped subset for it runs green standalone; % feeds § Scoring dimension 5.
+
+### M7 — Structure hygiene
+
+- **What:** grab-bag files, type-named files, multi-concern filenames.
+- **How:** `git grep -lE '(utils|helpers|common|misc)' -- <src>` for grab-bags; read the file list and flag any name that doesn't answer "what kind of change lands here?" (§ Organization rules checks, standard).
+- **Dimension input (6):** a file is compliant when it passes all three organization checks — one concern, not in a grab-bag, task-named; % feeds § Scoring dimension 6.
+
+## Scoring
+
+AGENT-READINESS SCORE — six dimensions, each scored 0 / 1 / 2 (2 = ≥95% compliant, 1 = 70–95% compliant, 0 = <70% or absent), half-steps (.5) allowed only when clearly between bands:
+1. Size & concern-mix — weight 25% (source files within budget + passing the concern test)
+2. Context headers — weight 20% (present, ≤15 lines, all fields complete)
+3. Pointers — weight 15% (works-with claims resolve; coverage across collaborators)
+4. Docs freshness — weight 20% (layout/schema/arch/threat/pointer docs within budget and fresher than code, or explicitly flagged)
+5. Tests — weight 10% (colocation + scoped subset runnable)
+6. Structure — weight 10% (one concern per file, no grab-bag utils, task-named files)
+Score = Σ (dim ÷ 2 × weight) × 10, rounded to 1 decimal. Every published score MUST show its dimension table — an unscored-formula number is unfalsifiable and forbidden.
+
+Metric → dimension mapping: M1 + M2 → dim 1 (one combined compliance %: files within
+budget and passing the concern test); M3 → dim 2; M4 → dim 3; M5 → dim 4; M6 → dim 5;
+M7 → dim 6. Report each dimension's % and band in the audit report so the arithmetic
+is auditable — the template carries the table.
+
+## Register — findings tiered by (churn × size × staleness)
+
+Priority of a file = `commits90d × LOC ÷ 1000`, where
+`commits90d = git log --since=90.days --format= -- <file> | wc -l`.
+A doc-staleness hit (M5) or dangling header pointer (M4) on the file escalates it one tier.
+
+| Tier | Threshold | Meaning |
+|---|---|---|
+| A | ≥ 3.0, or any over-ceiling file failing the concern test with >10 commits/90d | agents pay this defect every session — fix first |
+| B | 1.0 – 2.9, or wrong/dangling header (staleness contract) | fix this pass |
+| C | < 1.0 | park; batch only if apply already visits the area |
+
+One row per finding — fields exactly:
+
+| field | content |
+|---|---|
+| file | path (scope-relative) |
+| metric evidence | the numbers: LOC, churn, concerns hit, missing header, dangling pointers |
+| suggested action | split / header-add / pointer-fix / doc-refresh, per the standard |
+| est. effort | S = ≤1 commit · M = ≤4 commits · L = >4 (each commit = one unit in the plan) |
+
+## Output
+
+Write the report into the `../assets/audit-report-template.md` shape: header (repo,
+date, mode, score) → metric table → **dimension table (required — the score without it
+is forbidden)** → A/B/C register → recommendation summary. Then
+stop; phasing into planning is the user's call (mode `plan`/`full` continues — see
+`apply-procedure.md` § Plan format).
+
+**Re-audit (phase 5) is this file, run again.** Same commands, same weights, same
+scout brief; report before → after. A score that didn't move after applied units is
+a finding about the units, not the repo.
