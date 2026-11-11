@@ -17,7 +17,7 @@ repo's source roots (from its layout or `.agent-optimize.yaml`).
 ### M1 — File size distribution
 
 - **What:** LOC p90 over source files + top-10 offenders over budget.
-- **How:** `find <src> -type f \( -name '*.ex' -o -name '*.ts' -o -name '*.py' -o -name '*.go' \) | xargs wc -l | sort -n` — p90 = value at index `0.9 × n` of the sorted list; offenders = rows over the ceiling from § Budgets (standard).
+- **How:** `find <src> -type f \( -name '*.ex' -o -name '*.ts' -o -name '*.py' -o -name '*.go' \) | xargs wc -l | sort -n` — p90 = element at index `floor(0.9 × n)`, **0-based**, of the sorted list (pinned convention — show n in the report); offenders = rows over the ceiling from § Budgets (standard).
 - **Dimension input (1):** a file is compliant when the concern test passes — ≤ target: clean by default; over target but ≤ ceiling: recorded single-concern justification required; over ceiling: inspection triggered, compliant only with the justification recorded. Size opens the question; concern decides. % compliant feeds § Scoring dimension 1.
 
 ### M2 — Concern-mix flags
@@ -29,7 +29,7 @@ repo's source roots (from its layout or `.agent-optimize.yaml`).
 ### M3 — Header-block coverage
 
 - **What:** % source files carrying an `agent-context` header, and % of those within 15 lines.
-- **How:** `git grep -l 'agent-context' -- <src> | wc -l` ÷ total source files; per header, count marker-to-close lines and flag >15.
+- **How:** `git grep -liE 'agent[-_ ]?context' -- <src> | wc -l` ÷ total source files; per header, count marker-to-close lines and flag >15. A header not carrying the canonical `agent-context` marker token counts **present-but-nonstandard** — a repair finding (align the marker), never absent.
 - **Dimension input (2):** a file is compliant when its header is present, ≤15 lines, and all five fields are complete; % compliant feeds § Scoring dimension 2.
 
 ### M4 — Pointer validity
@@ -48,7 +48,7 @@ repo's source roots (from its layout or `.agent-optimize.yaml`).
 
 - **What:** every source file has its test at the mirrored path; count orphans both ways.
 - **How:** `for f in $(git ls-files <src>); do test -f "${f/lib\//test/}" || echo "$f"; done` (adapt to the framework's mirror convention). Also flag tests whose source is gone.
-- **Dimension input (5):** a unit is compliant when its test file sits at the mirrored path AND the scoped subset for it runs green standalone; % feeds § Scoring dimension 5.
+- **Dimension input (5):** a unit is compliant when its test file sits at the mirrored path AND the scoped subset for it runs green standalone; if the subset cannot execute without edits (unvendored deps, missing config), record **non-executable**, score the unit non-compliant, and surface a boot-fix unit — never attempt edits to enable the run in this read-only phase; % feeds § Scoring dimension 5.
 
 ### M7 — Structure hygiene
 
@@ -75,7 +75,7 @@ is auditable — the template carries the table.
 ## Register — findings tiered by (churn × size × staleness)
 
 Priority of a file = `commits90d × LOC ÷ 1000`, where
-`commits90d = git log --since=90.days --format= -- <file> | wc -l`.
+`commits90d = git rev-list --count --since=90.days -- <file>` (the previously documented `git log --since=90.days --format= -- <file> | wc -l` emits 0 lines for every file — never use it).
 A doc-staleness hit (M5) or dangling header pointer (M4) on the file escalates it one tier.
 
 | Tier | Threshold | Meaning |
@@ -83,6 +83,8 @@ A doc-staleness hit (M5) or dangling header pointer (M4) on the file escalates i
 | A | ≥ 3.0, or any over-ceiling file failing the concern test with >10 commits/90d | agents pay this defect every session — fix first |
 | B | 1.0 – 2.9, or wrong/dangling header (staleness contract) | fix this pass |
 | C | < 1.0 | park; batch only if apply already visits the area |
+
+**Floor:** a file over the hard ceiling that fails the concern test is **minimum tier B regardless of churn** — fresh, squashed, or truncated history must not hide a structural defect the concern test already proved.
 
 One row per finding — fields exactly:
 

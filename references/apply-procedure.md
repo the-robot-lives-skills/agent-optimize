@@ -57,6 +57,9 @@ better" is not approval.
 6. Commit with an explicit pathspec only:
    `git commit -- <touched> <created> <moved-tests>` —
    message: `refactor(<area>): <unit goal> [agent-optimize U<n>]`.
+   New (untracked) files must be registered first — `git add <created>`, individually,
+   never a blanket add; the commit itself stays pathspec-bound, and step 7's stat check
+   catches any sweep.
 7. Verify the commit: `git show --stat HEAD` lists exactly `files touched + created`.
    Anything else in the stat ⇒ reset and re-commit before proceeding.
 8. Flip status to `done` in the plan; next unit.
@@ -71,6 +74,7 @@ removal) requires its own gated unit — never silent.
 |---|---|
 | tests red **after** the edit | revert the unit's commit; mark unit `[blocked]` in the plan with the failing output as evidence; continue to next unit or stop per user's stated preference |
 | tests red **before** the edit (baseline broken) | stop; report — the repo arrived broken at this path; fixing it is a new unit, not a fold-in |
+| scoped gate **cannot start** (env/boot gap — deps unvendored, config missing) | non-executable ≠ red. Proceed only on an explicit per-unit user waiver naming the unit; record `NON-EXECUTABLE` (never "done green") in the commit body + plan status; run the structural-verification fallback — compile if possible, else grep-level assertions: every moved function exists in its new file, every shim `defdelegate`/alias resolves to a created module, tests moved with their concern, headers landed in the same commit — and open a boot-fix unit |
 | split reveals hidden coupling (the second concern won't detach) | shrink the unit to the concern that does detach; re-plan the remainder as a new unit; do not force it |
 | user interrupts mid-loop | whatever passed its gate is committed; park the rest in the plan and end |
 | a reverted `[blocked]` unit recurs | escalate to the user at the next gate — repeat blocks mean the plan, not the code, is wrong |

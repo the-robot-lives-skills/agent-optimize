@@ -103,9 +103,9 @@ Line counts are inspection triggers, not the gate — the self-sufficiency check
 5. Phase 4: refresh agent-facing docs (generic lane, or `/npl-update-*` order in Noizu repos).
 6. Phase 5: re-audit; report before/after score; hand residuals as the parked plan.
 
-### B. Audit-only report
+### B. Audit-and-plan report (mode `plan`)
 
-1. Phases 0–2. Stop at the plan. Deliver the scored register and the prioritized plan; the user decides what happens next. Use when the repo owner wants the numbers before committing to surgery.
+1. Phases 0–2. Stop at the plan. Deliver the scored register and the prioritized plan; the user decides what happens next. Use when the repo owner wants the numbers before committing to surgery. (A scored report with no plan at all is mode `audit` — phases 0–1, per the Modes table.)
 
 ### C. Docs-refresh only
 

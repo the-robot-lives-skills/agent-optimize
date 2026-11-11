@@ -55,8 +55,7 @@ A file **mixes concerns** if it holds ≥2 of:
   A payment client that changes when policy doesn't is a separate file.
 - **Why:** agents edit per task; a task touches one concern; the other concerns' code
   in the same file is pure context cost plus edit risk.
-- **How to check:** run the signal greps per file over budget; ≥2 hit rows ⇒ mixed —
-  record which concerns hit and the evidence lines in the register.
+- **How to check:** run the signal greps per file over budget; ≥2 hit rows **opens the question** — for EACH hit, record the reason it would change independently of the others (with evidence lines). If no independent change-reason exists for a hit, it is not a second concern: the file is single-concern and the justification is recorded in the register. Never issue a must-split verdict on an over-ceiling file from grep counts alone.
 
 ## Split strategy
 
@@ -75,7 +74,7 @@ A file **mixes concerns** if it holds ≥2 of:
 4. **Split order = highest churn × size first** — rank candidates by
    `commits90d × LOC ÷ 1000` descending. *Why:* the file agents touch most, holding
    the most lines, costs the most per edit; fixing it pays rent immediately.
-   *Check:* `git log --since=90.days --format= -- <file> | wc -l` × `wc -l <file>`.
+   *Check:* `git rev-list --count --since=90.days -- <file>` × `wc -l <file>`.
 
 ## Organization rules
 
