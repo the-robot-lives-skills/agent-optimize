@@ -153,4 +153,12 @@ Line counts are inspection triggers, not the gate — the self-sufficiency check
 - `audit-report-template.md` — fillable scored audit report shape.
 - `file-context-block-template.md` — `agent-context` header template in three language flavors + fill guide.
 
-**scripts/** — reserved, empty.
+**scripts/**
+- `audit-metrics` — M1–M7 metric collector (`--format json|md`, budget overrides, exit codes); implements the pinned commands (churn `rev-list --count --since=90.days HEAD --`, p90 0-based index) so phase 1 is one tool instead of eight hand-typed commands.
+- `score-compute` — pinned AGENT-READINESS SCORE arithmetic; always prints the dimension table (an unscored-formula number is forbidden).
+
+**hooks/**
+- `post-tool-use.json` + `post-tool-use-context-reminder` — optional advisory PostToolUse hook: context-hygiene nudge after Edit/Write bursts; no-op safe (exits 0 on anything unexpected).
+
+**agents/**
+- `agent-optimize-auditor.md` — read-only phase-1 auditor subagent role (collect metrics + evidence, never edit, never score).
