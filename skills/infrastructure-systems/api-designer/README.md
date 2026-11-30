@@ -1,6 +1,6 @@
 # api-designer
 
-Design contract-first REST, GraphQL, gRPC, OpenAPI, and webhook APIs: schemas, auth, pagination, errors, versions, and deprecation.
+Design contract-first REST, GraphQL, gRPC, OpenAPI, and webhook APIs: schemas, auth, pagination, errors, versions, and deprecation. Use for new contracts, endpoint audits, protocol choice, or safe evolution; not implementation or MCP/database design.
 
 ## Install
 
