@@ -86,6 +86,4 @@ removal) requires its own gated unit — never silent.
 > staged** — the sweep is silent and history still looks fine. Always
 > `git commit -- <explicit paths>`; assert `git show --stat HEAD` before any push;
 > never push on a stat mismatch. Never `git stash` (it steals others' staged work).
-> Repo policy outranks this file: where a repo forbids branches/worktrees (Noizu
-> monorepo root works on `main`), follow the repo — in Noizu repos the binding variant
-> is spelled out in `noizu-overlay.md`.
+> Repo policy outranks this file: where a repo forbids branches/worktrees (repo-specific

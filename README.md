@@ -23,4 +23,3 @@ full pass on ~/work/myrepo, scoped to lib/orders
 ## Read
 
 Start with `SKILL.md`. `references/` carries the standards, procedures, the
-Noizu overlay, and a worked example. `assets/` holds the templates.

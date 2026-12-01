@@ -21,7 +21,6 @@ Make any codebase agent-ready: self-sufficient files, inline context, fresh docs
 
 This skill audits a repository for AI-agent workability and then fixes what the audit finds: oversized mixed-concern files get split into one-concern files, each file gains an inline `agent-context` header declaring what it works with (pointers, not prose), and the project's agent-facing docs (layout, schema, architecture, threat model, doc pointers) are refreshed or explicitly flagged as stale. Everything runs plan → gated apply: nothing is rewritten without an approved plan, and every change lands as its own reversible, per-file commit with test gates around it.
 
-The portable core works on any git repo with zero vendor tooling. Repos in the Noizu portfolio get an overlay lane (`references/noizu-overlay.md`) that hands the docs-refresh phase to the `/npl-update-*` commands — advisory, never a hard dependency.
 
 Capabilities:
 
@@ -29,7 +28,7 @@ Capabilities:
 - **Prioritized split/reorganize plan** — commit-shaped units ordered by churn × size
 - **Gated per-file apply** — one file per commit, scoped tests before + after, pathspec commits only
 - **Inline `agent-context` headers** — ≤15-line per-file headers: purpose, owns, works-with, invariants, refreshed
-- **Docs-freshness sweep** — generic regeneration lane + Noizu `/npl-update-*` overlay lane
+- **Docs-freshness sweep** — generic regeneration lane
 - **Re-audit verification** — before/after score, residual findings parked in the plan
 
 ## Core Philosophy
@@ -79,7 +78,7 @@ Line counts are inspection triggers, not the gate — the self-sufficiency check
 | 1 | Audit | Scored read-only metrics pass → A/B/C findings register | `references/audit-procedure.md` |
 | 2 | Plan | Expand findings into commit-shaped units, ordered churn × size | `references/apply-procedure.md` |
 | 3 | Apply | Per-unit loop: split → header → scoped tests → pathspec commit | `references/apply-procedure.md` |
-| 4 | Docs | Refresh or flag agent-facing docs (generic lane, Noizu overlay lane) | `references/noizu-overlay.md` |
+| 4 | Docs | Refresh or flag agent-facing docs (generic lane) | project docs conventions |
 | 5 | Verify | Re-audit; before/after score; park residual findings `[blocked]` | `references/audit-procedure.md` |
 
 ### Modes
@@ -100,7 +99,7 @@ Line counts are inspection triggers, not the gate — the self-sufficiency check
 2. Phase 1: run the audit procedure; write the scored register to `<repo>/.tmp/agent-optimize/audit-YYYY-MM-DD.md`.
 3. Phase 2: build `plan-YYYY-MM-DD.md` — commit-shaped units, highest churn × size first. **Present the plan and get explicit approval; never apply without it.**
 4. Phase 3: per unit — split/reorganize, add the `agent-context` header, run the scoped fast test subset, pathspec commit one file at a time. Red tests ⇒ revert that unit, park `[blocked]`.
-5. Phase 4: refresh agent-facing docs (generic lane, or `/npl-update-*` order in Noizu repos).
+5. Phase 4: refresh agent-facing docs (generic lane)..
 6. Phase 5: re-audit; report before/after score; hand residuals as the parked plan.
 
 ### B. Audit-and-plan report (mode `plan`)
@@ -109,7 +108,7 @@ Line counts are inspection triggers, not the gate — the self-sufficiency check
 
 ### C. Docs-refresh only
 
-1. Phase 4 with mode `docs`: verify each doc against the code it describes; regenerate what drifted, and where regeneration is impossible, stamp the doc stale with a dated flag. Noizu repos: run the five `/npl-update-*` commands in order (layout → schema → arch → threat-model → doc-pointers).
+1. Phase 4 with mode `docs`: verify each doc against the code it describes; regenerate what drifted, and where regeneration is impossible, stamp the doc stale with a dated flag.
 
 ## Reference Guide
 
@@ -122,7 +121,6 @@ Line counts are inspection triggers, not the gate — the self-sufficiency check
 | Writing `agent-context` header blocks (fields, pointer forms, examples) | `references/inline-context-guide.md` |
 | Running phase 1 (metrics, scoring, register tiers) | `references/audit-procedure.md` |
 | Running phases 2–3 (plan format, user gate, per-unit loop) | `references/apply-procedure.md` |
-| Working in a Noizu portfolio repo (overlay, `/npl-update-*`) | `references/noizu-overlay.md` |
 | End-to-end example of a god-file split | `references/worked-example-monolith-split.md` |
 | Emitting the audit report | `assets/audit-report-template.md` |
 | Adding a header block to a source file | `assets/file-context-block-template.md` |
@@ -134,7 +132,6 @@ Line counts are inspection triggers, not the gate — the self-sufficiency check
 - **technical-writer** — prose quality for regenerated docs; used when doc content (not just freshness) needs work.
 - **sdet-engineer** — verify-the-thing pass; confirm test gates actually ran, don't trust a green-looking loop.
 - **code-auditor** — bug hunting is OUT of scope here; we audit *workability*, not correctness. Boundary: if the question is "is this code wrong", go there.
-- In Noizu repos, the doc-refresh lane is the `/npl-update-*` commands (see `references/noizu-overlay.md`).
 
 ## Bundled Resources
 
@@ -145,7 +142,6 @@ Line counts are inspection triggers, not the gate — the self-sufficiency check
 - `inline-context-guide.md` — the `agent-context` header standard: fields, pointer forms, language examples, staleness contract.
 - `audit-procedure.md` — phase 1: metrics, how to compute them cheaply, scoring, register tiers.
 - `apply-procedure.md` — phases 2–3: plan format, user gate, per-unit apply loop, failure handling.
-- `noizu-overlay.md` — Noizu-only lane: `/npl-update-*` commands, doc-pointer tokens, binding safety rules.
 - `worked-example-monolith-split.md` — end-to-end fictional 640-line Phoenix context split, phases 0–5.
 
 **assets/**

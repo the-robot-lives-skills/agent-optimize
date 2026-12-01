@@ -9,7 +9,7 @@ last_updated: 2026-11-11
 
 ## Summary
 
-This skill audits a git repository for AI-agent workability and optimizes it: splits oversized mixed-concern files, reorganizes code so each file is a self-sufficient edit target, adds inline `agent-context` header blocks declaring what each file works with, and refreshes or flags the project's agent-facing docs. It runs plan → gated apply — audit, prioritized commit-shaped plan, explicit user approval, then one file per commit with test gates. The portable core requires only a git repo and a known test command; a Noizu overlay lane adds `/npl-update-*` doc-refresh handoffs and is strictly advisory. All bulk artifacts (reports, plans) are written under `<repo>/.tmp/agent-optimize/` and never committed.
+This skill audits a git repository for AI-agent workability and optimizes it: splits oversized mixed-concern files, reorganizes code so each file is a self-sufficient edit target, adds inline `agent-context` header blocks declaring what each file works with, and refreshes or flags the project's agent-facing docs. It runs plan → gated apply — audit, prioritized commit-shaped plan, explicit user approval, then one file per commit with test gates. The portable core requires only a git repo and a known test command;All bulk artifacts (reports, plans) are written under `<repo>/.tmp/agent-optimize/` and never committed.
 
 ## Input Contract
 
@@ -20,7 +20,7 @@ inputs:
       type: string
       required: true
       description: git repo root to optimize
-      example: "~/Work/Space/Noizu/Projects/semtext.dev"
+      example: "~/Work/Space/example/samplesite.dev"
     mode:
       type: enum
       values: [audit, plan, apply, docs, full]
@@ -105,4 +105,3 @@ Deep references are task-routed; see the Reference Guide table in `SKILL.md`.
 
 **2. Split one god-file with approval** — `mode: apply`, `scope: "lib/billing.ex"`. Audit the scope, write a commit-shaped plan (e.g. `Billing.Schema` / `Billing.Policy` / `Billing.Client` + shims), present it, wait for the user's OK, then per unit: split → `agent-context` header → scoped tests → `git commit -- <paths>`.
 
-**3. Docs only, Noizu repo** — `mode: docs`. Detect the overlay (CLAUDE.md mentions `the-robot-lives`), run `/npl-update-layout-doc` → schema → arch → threat-model → doc-pointers in order; flag anything the commands cannot fix.

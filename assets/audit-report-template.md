@@ -76,6 +76,5 @@ areas).〉
 ## Handoff
 
 - Plan expansion: `apply-procedure.md` § Plan format (A → B, C stays parked).
-- Noizu repos only: doc-refresh lane after apply — `noizu-overlay.md`.
 - 〈Deep single-function rework → refactoring-engineer · STRIDE depth →
   threat-modeler.〉 〈Delete this line if nothing hands off.〉

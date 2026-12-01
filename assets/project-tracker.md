@@ -11,7 +11,7 @@
 | 2 | Plan | lead | done | `.tmp/agent-optimize/plan-2026-11-11.md` — {N} units |
 | — | USER GATE | user | approved {YYYY-MM-DD} / waiting / declined | — |
 | 3 | Apply | coders, one unit at a time | in-progress | per-unit rows below |
-| 4 | Docs | lead | pending | refreshed: {docs list / npl-update order run} |
+| 4 | Docs | lead | pending | refreshed: {docs list} |
 | 5 | Verify | scouts (re-audit) | pending | score line below |
 
 ## Per-Unit Apply Log

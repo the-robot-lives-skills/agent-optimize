@@ -139,17 +139,14 @@ that unit's commit, mark `[blocked]` in the plan, continue/stop per user.
 
 ## 4. Docs phase
 
-Generic repo: regenerate layout/schema notes where the tree changed. Here the repo
-is Noizu-styled (overlay lane ran), order fixed by data flow:
+Generic repo: regenerate layout/schema notes where the tree changed. If the repo
 
 ```
-/npl-update-layout-doc → /npl-update-schema-doc → /npl-update-arch-doc
-→ /npl-update-threat-model → /npl-update-doc-pointers
 ```
 
 `PROJ-LAYOUT.md` diff bullet: `lib/orders/` listing gains `schema.ex`, `policy.ex`,
 `client.ex`, `events.ex`; the "single context module" note removed.
-`PROJ-SCHEMA.md` picks up `payments.provider`. `/npl-update-doc-pointers` ran
+`PROJ-SCHEMA.md` picks up `payments.provider`. The doc-pointer refresh ran
 **last** — after headers landed — minting one 📦 token per new module so the
 `works-with` lines upgrade to `〚🔧:uuid〛` form, registry written via CLI only.
 

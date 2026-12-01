@@ -39,7 +39,7 @@ steps:
   - phase 3: per unit (coders, one at a time):
              split/reorganize → header block → scoped tests before+after →
              git commit -- <unit paths> → tracker row updated
-  - phase 4: docs refresh (generic lane; Noizu overlay: layout→schema→arch→threat→pointers)
+  - phase 4: docs refresh (generic lane)
   - phase 5: re-audit → before/after score line → park residuals [blocked]
 outputs: audit report, plan, N commits, refreshed docs, verify score line
 failure: red tests ⇒ revert that unit's commit, mark [blocked] in plan, continue or stop per user
@@ -65,7 +65,6 @@ trigger: "our docs/schema/arch are stale / refresh agent-facing docs"
 inputs: repo_path; mode = docs
 steps:
   - detect overlay: CLAUDE.md mentions the-robot-lives/trl-infra or docs/SUBS.md exists
-      → Noizu: run /npl-update-layout-doc, then schema, arch, threat-model, doc-pointers (order fixed)
       → generic: per doc — verify claims against code; regenerate drifted sections; stamp stale + dated
         flag where regeneration isn't possible
   - never overwrite a doc whose current content can't be re-derived: flag and ask
